@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { CATEGORIES, FORMATS } from "@/lib/labels";
 import { resultFromGames } from "@/lib/stats";
-import type { Archetype, Game, Result, TournamentInput } from "@/lib/types";
+import pokemonData from "@/data/pokemon.json";
+import type { Game, Result, TournamentInput } from "@/lib/types";
 
 type ActionError = { error: string };
 
@@ -13,6 +14,12 @@ const text = (value: unknown, max: number) => {
   const s = typeof value === "string" ? value.trim().slice(0, max) : "";
   return s || null;
 };
+const KNOWN_POKEMON = new Set(pokemonData as string[]);
+/** Limpia una selección de mazo: hasta 2 Pokémon conocidos y distintos. */
+const combo = (value: unknown) =>
+  [...new Set(Array.isArray(value) ? value : [])]
+    .filter((slug): slug is string => typeof slug === "string" && KNOWN_POKEMON.has(slug))
+    .slice(0, 2);
 const positiveInt = (value: unknown) =>
   typeof value === "number" && Number.isInteger(value) && value > 0 && value < 100000 ? value : null;
 
@@ -23,8 +30,25 @@ export async function saveTournament(input: TournamentInput): Promise<ActionErro
   if (!name) return { error: "Ponle un nombre al torneo." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.played_on ?? "")) return { error: "Indica la fecha del torneo." };
   if (!(input.category in CATEGORIES) || !(input.format in FORMATS)) return { error: "Datos inválidos." };
-  if (!positiveInt(input.archetype_id)) return { error: "Elige el mazo que jugaste." };
+  const deck = combo(input.deck);
+  if (!deck.length) return { error: "Elige al menos un Pokémon de tu mazo." };
   if (!Array.isArray(input.matches) || input.matches.length > 40) return { error: "Demasiadas rondas." };
+
+  // Cada combinación de Pokémon se resuelve una sola vez a su mazo (se crea si no existe).
+  const opponents = input.matches.map((m) => (m.kind === "bye" ? [] : combo(m.opponent)));
+  const archetypeIds = new Map<string, number>();
+  const combos = [deck, ...opponents].filter((c) => c.length);
+  for (const c of combos) archetypeIds.set(c.join("+"), 0);
+  const resolved = await Promise.all(
+    [...archetypeIds.keys()].map(async (key) => {
+      const { data, error } = await supabase.rpc("get_or_create_archetype", { p_pokemon: key.split("+") });
+      return { key, id: error ? null : (data as number) };
+    }),
+  );
+  for (const { key, id } of resolved) {
+    if (!id) return { error: "No se pudo guardar el mazo. Inténtalo de nuevo." };
+    archetypeIds.set(key, id);
+  }
 
   const rows = [];
   for (const [i, m] of input.matches.entries()) {
@@ -47,7 +71,7 @@ export async function saveTournament(input: TournamentInput): Promise<ActionErro
       kind,
       best_of: bestOf,
       opponent_name: kind === "bye" ? null : text(m.opponent_name, 60),
-      opponent_archetype_id: kind === "bye" ? null : positiveInt(m.opponent_archetype_id),
+      opponent_archetype_id: archetypeIds.get(opponents[i].join("+")) ?? null,
       won_coin: kind === "played" && typeof m.won_coin === "boolean" ? m.won_coin : null,
       result,
       games,
@@ -61,7 +85,7 @@ export async function saveTournament(input: TournamentInput): Promise<ActionErro
     category: input.category,
     format: input.format,
     location: text(input.location, 80),
-    archetype_id: input.archetype_id,
+    archetype_id: archetypeIds.get(deck.join("+"))!,
     players: positiveInt(input.players),
     placement: positiveInt(input.placement),
     notes: text(input.notes, 2000),
@@ -107,35 +131,6 @@ export async function deleteTournament(id: string): Promise<ActionError> {
   if (error) return { error: "No se pudo eliminar el torneo." };
   revalidatePath("/", "layout");
   redirect("/torneos");
-}
-
-export async function createArchetype(
-  rawName: string,
-  rawPokemon: string[],
-): Promise<ActionError | { archetype: Archetype }> {
-  const { supabase, user } = await requireUser();
-  const name = text(rawName, 40);
-  if (!name || name.length < 2) return { error: "El nombre debe tener al menos 2 caracteres." };
-  const pokemon = (Array.isArray(rawPokemon) ? rawPokemon : [])
-    .filter((slug) => typeof slug === "string" && /^[a-z0-9-]{1,40}$/.test(slug))
-    .slice(0, 2);
-
-  const { data, error } = await supabase
-    .from("archetypes")
-    .insert({ name, pokemon, created_by: user.id })
-    .select("id, name, pokemon")
-    .single();
-  if (data) return { archetype: data as Archetype };
-
-  if (error?.code === "23505") {
-    const { data: existing } = await supabase
-      .from("archetypes")
-      .select("id, name, pokemon")
-      .ilike("name", name.replace(/[%_\\]/g, "\\$&"))
-      .maybeSingle();
-    if (existing) return { archetype: existing as Archetype };
-  }
-  return { error: "No se pudo crear el mazo." };
 }
 
 export async function updateProfile(

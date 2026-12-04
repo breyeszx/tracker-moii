@@ -9,3 +9,8 @@ export function pokemonLabel(slug: string) {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 }
+
+/** Nombre legible de un mazo a partir de sus Pokémon, ej. "Dragapult / Dusknoir". */
+export function deckName(pokemon: string[] | null | undefined, fallback = "Desconocido") {
+  return pokemon?.length ? pokemon.map(pokemonLabel).join(" / ") : fallback;
+}

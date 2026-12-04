@@ -5,6 +5,7 @@ import { DeckSprites } from "@/components/sprites";
 import { EmptyState, Loading, MoiiBadge, PageHeader, ResultChip } from "@/components/ui";
 import { getMyData } from "@/lib/data";
 import { CATEGORIES, FORMATS, formatDate } from "@/lib/labels";
+import { deckName } from "@/lib/pokemon";
 import { recText, tournamentRecord } from "@/lib/stats";
 import type { Match } from "@/lib/types";
 
@@ -45,7 +46,7 @@ async function Content() {
                   {t.is_moii && <MoiiBadge />}
                 </div>
                 <div className="truncate text-sm text-muted">
-                  {[formatDate(t.played_on), CATEGORIES[t.category], FORMATS[t.format], deck?.name]
+                  {[formatDate(t.played_on), CATEGORIES[t.category], FORMATS[t.format], deck && deckName(deck.pokemon)]
                     .filter(Boolean)
                     .join(" · ")}
                 </div>

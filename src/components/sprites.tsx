@@ -1,4 +1,4 @@
-import { spriteUrl } from "@/lib/pokemon";
+import { deckName, spriteUrl } from "@/lib/pokemon";
 import type { Archetype } from "@/lib/types";
 
 /**
@@ -61,7 +61,7 @@ export function DeckBadge({
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       <DeckSprites pokemon={deck?.pokemon ?? []} size={size} />
-      <span className={`truncate ${deck ? "" : "text-muted"}`}>{deck?.name ?? fallback}</span>
+      <span className={`truncate ${deck?.pokemon.length ? "" : "text-muted"}`}>{deckName(deck?.pokemon, fallback)}</span>
     </span>
   );
 }

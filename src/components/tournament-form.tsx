@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { saveTournament } from "@/app/(app)/actions";
-import { ArchetypePicker } from "@/components/archetype-picker";
+import { DeckPicker, listToPair, pairToList, type Pair } from "@/components/deck-picker";
 import { ResultChip } from "@/components/ui";
 import { CATEGORIES, FORMATS } from "@/lib/labels";
 import { resultFromGames } from "@/lib/stats";
@@ -16,7 +16,7 @@ type DraftMatch = {
   kind: Match["kind"];
   best_of: 1 | 3;
   opponent_name: string;
-  opponent_archetype_id: number | null;
+  opponent: Pair;
   won_coin: boolean | null;
   games: [DraftGame, DraftGame, DraftGame];
   notes: string;
@@ -32,14 +32,14 @@ function newMatch(bestOf: 1 | 3, phase: Match["phase"] = "swiss"): DraftMatch {
     kind: "played",
     best_of: bestOf,
     opponent_name: "",
-    opponent_archetype_id: null,
+    opponent: [null, null],
     won_coin: null,
     games: [emptyGame(), emptyGame(), emptyGame()],
     notes: "",
   };
 }
 
-function toDraft(m: Match): DraftMatch {
+function toDraft(m: Match, decks: Map<number, string[]>): DraftMatch {
   const games = [0, 1, 2].map((i) => m.games[i] ?? emptyGame()) as DraftMatch["games"];
   return {
     key: nextKey++,
@@ -47,7 +47,7 @@ function toDraft(m: Match): DraftMatch {
     kind: m.kind,
     best_of: m.best_of,
     opponent_name: m.opponent_name ?? "",
-    opponent_archetype_id: m.opponent_archetype_id,
+    opponent: listToPair(decks.get(m.opponent_archetype_id ?? 0)),
     won_coin: m.won_coin,
     games,
     notes: m.notes ?? "",
@@ -148,17 +148,15 @@ function GameRow({
 function RoundCard({
   number,
   match,
-  archetypes,
+  suggestions,
   onChange,
   onRemove,
-  onArchetypeCreated,
 }: {
   number: number;
   match: DraftMatch;
-  archetypes: Archetype[];
+  suggestions: string[][];
   onChange: (patch: Partial<DraftMatch>) => void;
   onRemove: () => void;
-  onArchetypeCreated: (a: Archetype) => void;
 }) {
   const games = playedGames(match);
   const result: Result | null =
@@ -209,19 +207,16 @@ function RoundCard({
       {match.kind === "bye" && <p className="mt-3 text-sm text-muted">Bye: cuenta como victoria en el récord del torneo.</p>}
 
       {match.kind !== "bye" && (
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-4 space-y-3">
           <div>
             <span className="label">Mazo rival</span>
-            <ArchetypePicker
-              archetypes={archetypes}
-              value={match.opponent_archetype_id}
-              onChange={(id) => onChange({ opponent_archetype_id: id })}
-              onCreated={onArchetypeCreated}
-              placeholder="¿Contra qué jugaste?"
-              allowClear
+            <DeckPicker
+              value={match.opponent}
+              onChange={(opponent) => onChange({ opponent })}
+              suggestions={suggestions}
             />
           </div>
-          <label>
+          <label className="block">
             <span className="label">Rival (opcional)</span>
             <input
               className="input"
@@ -279,38 +274,36 @@ function RoundCard({
 }
 
 export function TournamentForm({
-  archetypes: initialArchetypes,
+  archetypes,
+  suggestions,
   tournament,
   matches: initialMatches,
   today,
 }: {
   archetypes: Archetype[];
+  suggestions: { mine: string[][]; rivals: string[][] };
   tournament?: Tournament;
   matches?: Match[];
   today: string;
 }) {
-  const [archetypes, setArchetypes] = useState(initialArchetypes);
+  const [decks] = useState(() => new Map(archetypes.map((a) => [a.id, a.pokemon])));
   const [name, setName] = useState(tournament?.name ?? "");
   const [playedOn, setPlayedOn] = useState(tournament?.played_on ?? today);
   const [category, setCategory] = useState(tournament?.category ?? "challenge");
   const [format, setFormat] = useState(tournament?.format ?? "standard");
   const [location, setLocation] = useState(tournament?.location ?? "");
-  const [deck, setDeck] = useState<number | null>(tournament?.archetype_id ?? null);
+  const [deck, setDeck] = useState<Pair>(() => listToPair(decks.get(tournament?.archetype_id ?? 0)));
   const [players, setPlayers] = useState(tournament?.players?.toString() ?? "");
   const [placement, setPlacement] = useState(tournament?.placement?.toString() ?? "");
   const [notes, setNotes] = useState(tournament?.notes ?? "");
   const [isMoii, setIsMoii] = useState(tournament?.is_moii ?? false);
   const [defaultBestOf, setDefaultBestOf] = useState<1 | 3>(initialMatches?.at(-1)?.best_of ?? 3);
   const [matches, setMatches] = useState<DraftMatch[]>(() =>
-    initialMatches?.length ? initialMatches.map(toDraft) : [newMatch(3)],
+    initialMatches?.length ? initialMatches.map((m) => toDraft(m, decks)) : [newMatch(3)],
   );
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const addArchetype = (a: Archetype) =>
-    setArchetypes((list) =>
-      list.some((x) => x.id === a.id) ? list : [...list, a].sort((x, y) => x.name.localeCompare(y.name)),
-    );
   const patchMatch = (key: number, patch: Partial<DraftMatch>) =>
     setMatches((list) => list.map((m) => (m.key === key ? { ...m, ...patch } : m)));
   const changeDefaultBestOf = (bestOf: 1 | 3) => {
@@ -318,10 +311,20 @@ export function TournamentForm({
     setMatches((list) => list.map((m) => ({ ...m, best_of: bestOf })));
   };
 
+  // Atajos de mazo rival: primero los ya usados en este torneo, luego los más enfrentados antes.
+  const rivalSuggestions = [
+    ...new Map(
+      [...matches.map((m) => pairToList(m.opponent)).filter((p) => p.length), ...suggestions.rivals].map((p) => [
+        [...p].sort().join("+"),
+        p,
+      ]),
+    ).values(),
+  ].slice(0, 8);
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!deck) return setError("Elige el mazo que jugaste.");
+    if (!pairToList(deck).length) return setError("Elige al menos un Pokémon de tu mazo.");
     const missing = matches.findIndex((m) => m.kind === "played" && !playedGames(m).length);
     if (missing >= 0) return setError(`Ronda ${missing + 1}: marca el resultado o elimínala.`);
 
@@ -333,7 +336,7 @@ export function TournamentForm({
         category,
         format,
         location,
-        archetype_id: deck,
+        deck: pairToList(deck),
         players: Number.parseInt(players) || null,
         placement: Number.parseInt(placement) || null,
         notes,
@@ -343,7 +346,7 @@ export function TournamentForm({
           kind: m.kind,
           best_of: m.best_of,
           opponent_name: m.opponent_name,
-          opponent_archetype_id: m.opponent_archetype_id,
+          opponent: pairToList(m.opponent),
           won_coin: m.won_coin,
           games: playedGames(m),
           notes: m.notes,
@@ -369,13 +372,7 @@ export function TournamentForm({
         </label>
         <div className="sm:col-span-2">
           <span className="label">Mi mazo</span>
-          <ArchetypePicker
-            archetypes={archetypes}
-            value={deck}
-            onChange={setDeck}
-            onCreated={addArchetype}
-            placeholder="¿Qué mazo jugaste?"
-          />
+          <DeckPicker value={deck} onChange={setDeck} suggestions={suggestions.mine} />
         </div>
         <label>
           <span className="label">Fecha</span>
@@ -491,10 +488,9 @@ export function TournamentForm({
             key={m.key}
             number={i + 1}
             match={m}
-            archetypes={archetypes}
+            suggestions={rivalSuggestions}
             onChange={(patch) => patchMatch(m.key, patch)}
             onRemove={() => setMatches((list) => list.filter((x) => x.key !== m.key))}
-            onArchetypeCreated={addArchetype}
           />
         ))}
         <button

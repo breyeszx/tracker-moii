@@ -6,6 +6,7 @@ import { DeckBadge, DeckSprites } from "@/components/sprites";
 import { Loading, MoiiBadge, ResultChip } from "@/components/ui";
 import { getArchetypes, getTournament } from "@/lib/data";
 import { CATEGORIES, FORMATS, formatDate } from "@/lib/labels";
+import { deckName } from "@/lib/pokemon";
 import { recText, tournamentRecord } from "@/lib/stats";
 import type { Game } from "@/lib/types";
 
@@ -51,7 +52,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
             {t.is_moii && <MoiiBadge />}
           </h1>
           <p className="mt-1 text-sm text-muted">{facts.join(" · ")}</p>
-          <p className="mt-1 text-sm">{deck?.name}</p>
+          <p className="mt-1 text-sm">{deckName(deck?.pokemon)}</p>
         </div>
         <div className="text-right">
           <div className="text-3xl font-semibold tabular-nums">{recText(rec)}</div>

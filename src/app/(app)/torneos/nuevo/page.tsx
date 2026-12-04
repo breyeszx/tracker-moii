@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { TournamentForm } from "@/components/tournament-form";
 import { Loading, PageHeader } from "@/components/ui";
-import { getArchetypes } from "@/lib/data";
+import { getArchetypes, getDeckSuggestions } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Agregar torneo" };
 
 async function Content() {
-  const archetypes = await getArchetypes();
+  const [archetypes, suggestions] = await Promise.all([getArchetypes(), getDeckSuggestions()]);
+  await connection(); // la fecha actual se calcula en cada petición
   const today = new Date().toISOString().slice(0, 10);
-  return <TournamentForm archetypes={archetypes} today={today} />;
+  return <TournamentForm archetypes={archetypes} suggestions={suggestions} today={today} />;
 }
 
 export default function Page() {

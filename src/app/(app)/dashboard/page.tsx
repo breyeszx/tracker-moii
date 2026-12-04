@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { DashboardView } from "@/components/dashboard-view";
 import { EmptyState, Loading, PageHeader } from "@/components/ui";
@@ -19,6 +20,7 @@ async function Content() {
       </EmptyState>
     );
   }
+  await connection(); // la fecha actual se calcula en cada petición
   return <DashboardView {...data} today={new Date().toISOString().slice(0, 10)} />;
 }
 

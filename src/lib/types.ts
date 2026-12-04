@@ -1,7 +1,8 @@
 export type Result = "W" | "L" | "T";
 export type Game = { result: Result; first: boolean | null };
 
-export type Archetype = { id: number; name: string; pokemon: string[] };
+/** Un mazo se identifica por 1 o 2 Pokémon (nombres de sprite de Limitless). */
+export type Archetype = { id: number; pokemon: string[] };
 
 export type Tournament = {
   id: string;
@@ -32,8 +33,15 @@ export type Match = {
   notes: string | null;
 };
 
-export type MatchInput = Omit<Match, "id" | "tournament_id" | "round" | "result">;
-export type TournamentInput = Omit<Tournament, "id"> & { id?: string; matches: MatchInput[] };
+/** En los formularios los mazos viajan como lista de Pokémon; el servidor los resuelve a un id. */
+export type MatchInput = Omit<Match, "id" | "tournament_id" | "round" | "result" | "opponent_archetype_id"> & {
+  opponent: string[];
+};
+export type TournamentInput = Omit<Tournament, "id" | "archetype_id"> & {
+  id?: string;
+  deck: string[];
+  matches: MatchInput[];
+};
 
 export const TOURNAMENT_COLUMNS =
   "id, name, played_on, category, format, location, archetype_id, players, placement, notes, is_moii";

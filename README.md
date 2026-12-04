@@ -10,7 +10,7 @@ Los sprites de Pokémon son los de [Limitless TCG](https://limitlesstcg.com) (`r
 ### 1. Supabase
 
 1. Crea un proyecto en [supabase.com](https://supabase.com).
-2. En **SQL Editor**, pega y ejecuta en orden `supabase/migrations/0001_init.sql` (tablas, RLS, funciones de ranking y mazos iniciales) y `0002_torneos_moii.sql` (torneos de Moii).
+2. En **SQL Editor**, pega y ejecuta en orden `supabase/migrations/0001_init.sql` (tablas, RLS, funciones de ranking y mazos iniciales) `0002_torneos_moii.sql` (torneos de Moii) y `0003_mazos_por_pokemon.sql` (mazos identificados por sus Pokémon).
 3. En **Project Settings → API** copia la URL del proyecto y la clave *publishable* (o *anon*).
 
 ### 2. Login con Google
@@ -57,6 +57,7 @@ Importa el repositorio en Vercel y define las mismas variables de entorno
   `get_ranking` y `get_meta` (`security definer`), sin revelar torneos ni rivales.
 - Solo los torneos marcados como **torneo de Moii** (`tournaments.is_moii`) entran en el ranking y el meta;
   el resto queda únicamente en el dashboard de quien lo registró.
-- `archetypes` es un catálogo de mazos compartido; cualquier usuario puede agregar mazos nuevos.
+- `archetypes` es el catálogo compartido de mazos: cada mazo se identifica por 1 o 2 Pokémon y se crea
+  solo la primera vez que alguien elige esa combinación.
 - Las estadísticas cuentan solo partidas jugadas: los byes y empates intencionales (ID) quedan
   en el récord del torneo pero no afectan winrates.

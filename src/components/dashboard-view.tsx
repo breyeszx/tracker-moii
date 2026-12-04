@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { DeckBadge, DeckSprites } from "@/components/sprites";
 import { RecordBar, StatTile, winRateColor } from "@/components/ui";
 import { FORMATS, formatDate, pct } from "@/lib/labels";
+import { deckName } from "@/lib/pokemon";
 import { computeStats, recText, recTotal, tournamentRecord, winRate, type Rec } from "@/lib/stats";
 import type { Archetype, Match, Tournament } from "@/lib/types";
 
@@ -92,7 +93,7 @@ export function DashboardView({
           <option value="all">Todos mis mazos</option>
           {myDecks.map((d) => (
             <option key={d.id} value={d.id}>
-              {d.name}
+              {deckName(d.pokemon)}
             </option>
           ))}
         </select>
@@ -212,7 +213,7 @@ export function DashboardView({
                   <li key={archetypeId} className="flex items-center gap-3 text-sm">
                     <DeckSprites pokemon={decks.get(archetypeId)?.pokemon ?? []} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate">{decks.get(archetypeId)?.name}</div>
+                      <div className="truncate">{deckName(decks.get(archetypeId)?.pokemon)}</div>
                       <div className="text-xs text-muted">
                         {count} {count === 1 ? "torneo" : "torneos"} · {recText(rec)}
                       </div>

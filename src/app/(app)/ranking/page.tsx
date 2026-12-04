@@ -7,6 +7,7 @@ import { EmptyState, Loading, PageHeader, RecordBar, winRateColor } from "@/comp
 import { requireUser } from "@/lib/auth";
 import { getArchetypes } from "@/lib/data";
 import { FORMATS, pct } from "@/lib/labels";
+import { deckName } from "@/lib/pokemon";
 import { recText, winRate, type Rec } from "@/lib/stats";
 
 export const metadata: Metadata = { title: "Ranking" };
@@ -191,10 +192,10 @@ async function Content({ searchParams }: { searchParams: Promise<Search> }) {
                       </span>
                     </td>
                     <td className="px-3 py-2">
-                      <span className="flex items-center gap-2" title={decks.get(r.top_archetype_id ?? 0)?.name}>
+                      <span className="flex items-center gap-2" title={deckName(decks.get(r.top_archetype_id ?? 0)?.pokemon)}>
                         <DeckSprites pokemon={decks.get(r.top_archetype_id ?? 0)?.pokemon ?? []} />
                         <span className="hidden max-w-36 truncate text-muted lg:block">
-                          {decks.get(r.top_archetype_id ?? 0)?.name}
+                          {deckName(decks.get(r.top_archetype_id ?? 0)?.pokemon)}
                         </span>
                       </span>
                     </td>
