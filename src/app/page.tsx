@@ -1,69 +1,72 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import { signInWithGoogle } from "@/app/auth/actions";
+import { LoginError } from "@/components/login-error";
+import { PokeSprite, Pokeball } from "@/components/sprites";
+
+const HERO = ["dragapult", "gardevoir", "charizard", "raging-bolt", "gholdengo", "absol-mega", "pikachu", "mewtwo"];
+
+const FEATURES = [
+  {
+    title: "Registra cada torneo",
+    text: "Mazo, rondas, Bo1 o Bo3, quién ganó la moneda, quién partió y contra qué jugaste.",
+  },
+  {
+    title: "Entiende tus matchups",
+    text: "Winrate por mazo rival, yendo primero o segundo, y cuánto pesa la moneda en tus resultados.",
+  },
+  {
+    title: "Compárate con el resto",
+    text: "Ranking de jugadores y el meta que está enfrentando la comunidad.",
+  },
+];
+
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden>
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.200 6.900-10.300 6.900-17.700z" />
+      <path fill="#FBBC05" d="M10.500 28.600A14.500 14.500 0 0 1 9.700 24c0-1.600.300-3.200.800-4.600l-7.900-6.200A24 24 0 0 0 0 24c0 3.900.900 7.500 2.600 10.800l7.900-6.200z" />
+      <path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-5 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-7.900 6.200C6.500 42.600 14.600 48 24 48z" />
+    </svg>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-14 px-6 py-16">
+      <section className="flex flex-col items-center gap-6 text-center">
+        <div className="flex items-center gap-2 text-sm font-semibold tracking-tight text-muted">
+          <Pokeball size={20} /> Tracker Moii
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="flex flex-wrap justify-center gap-1" aria-hidden>
+          {HERO.map((slug) => (
+            <PokeSprite key={slug} slug={slug} size={64} />
+          ))}
         </div>
-      </main>
-    </div>
+        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+          Tu historial de torneos de <span className="text-accent">Pokémon TCG</span>, en un solo lugar
+        </h1>
+        <p className="max-w-xl text-lg text-pretty text-muted">
+          Sube tus partidas, descubre qué matchups te cuestan y mira cómo vas frente a otros jugadores.
+        </p>
+        <form action={signInWithGoogle}>
+          <button className="btn h-12 border-transparent bg-white px-6 text-base font-semibold text-neutral-900 hover:brightness-95">
+            <GoogleIcon /> Entrar con Google
+          </button>
+        </form>
+        <Suspense>
+          <LoginError />
+        </Suspense>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-3">
+        {FEATURES.map((f) => (
+          <div key={f.title} className="card p-5">
+            <h2 className="font-semibold">{f.title}</h2>
+            <p className="mt-2 text-sm text-muted">{f.text}</p>
+          </div>
+        ))}
+      </section>
+    </main>
   );
 }

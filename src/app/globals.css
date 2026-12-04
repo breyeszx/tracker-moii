@@ -1,26 +1,74 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-bg: #0d0f16;
+  --color-surface: #161924;
+  --color-surface-2: #1e2231;
+  --color-line: #2a2f42;
+  --color-ink: #eceef5;
+  --color-muted: #8d93a8;
+  --color-accent: #ffcb05;
+  --color-accent-ink: #1b1600;
+  --color-brand: #3b6cf6;
+  --color-win: #3ddc97;
+  --color-loss: #ff6b6b;
+  --color-tie: #9aa3b8;
+}
+
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background:
+    radial-gradient(1200px 500px at 85% -10%, rgb(59 108 246 / 0.14), transparent 60%),
+    radial-gradient(900px 400px at -10% 0%, rgb(255 203 5 / 0.07), transparent 60%),
+    var(--color-bg);
+  background-attachment: fixed;
+  color: var(--color-ink);
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-line bg-surface;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-medium tracking-wide text-muted uppercase;
+  }
+  .input {
+    @apply h-10 w-full rounded-lg border border-line bg-bg px-3 text-sm text-ink outline-none placeholder:text-muted/60 focus:border-brand focus:ring-2 focus:ring-brand/30;
+  }
+  textarea.input {
+    @apply h-auto py-2;
+  }
+  .btn {
+    @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface-2 px-4 text-sm font-medium text-ink transition hover:border-muted/60 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply border-transparent bg-accent font-semibold text-accent-ink hover:border-transparent hover:brightness-110;
+  }
+  .btn-danger {
+    @apply border-loss/40 bg-loss/10 text-loss hover:border-loss;
+  }
+  .btn-sm {
+    @apply h-8 px-3 text-xs;
+  }
+  .seg {
+    @apply inline-flex rounded-lg border border-line bg-bg p-0.5;
+  }
+  .seg > button {
+    @apply h-8 cursor-pointer rounded-md px-3 text-xs font-medium text-muted transition hover:text-ink;
+  }
+  .seg > button[aria-pressed="true"] {
+    @apply bg-surface-2 text-ink shadow-sm;
+  }
 }

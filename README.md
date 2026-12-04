@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Tracker Moii
 
-## Getting Started
+App web para registrar torneos de Pokémon TCG: mazo jugado, rondas (Bo1/Bo3), moneda, quién partió y mazo rival; con dashboard de matchups y ranking entre jugadores.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres + Auth con Google) · Vercel.
+Los sprites de Pokémon son los de [Limitless TCG](https://limitlesstcg.com) (`r2.limitlesstcg.net/pokemon/gen9/<nombre>.png`).
+
+## Puesta en marcha
+
+### 1. Supabase
+
+1. Crea un proyecto en [supabase.com](https://supabase.com).
+2. En **SQL Editor**, pega y ejecuta en orden `supabase/migrations/0001_init.sql` (tablas, RLS, funciones de ranking y mazos iniciales) y `0002_torneos_moii.sql` (torneos de Moii).
+3. En **Project Settings → API** copia la URL del proyecto y la clave *publishable* (o *anon*).
+
+### 2. Login con Google
+
+1. En [Google Cloud Console](https://console.cloud.google.com/apis/credentials) crea un **ID de cliente OAuth** de tipo *Aplicación web*.
+   - URI de redireccionamiento autorizado: `https://TU-PROYECTO.supabase.co/auth/v1/callback`
+2. En Supabase → **Authentication → Providers → Google**, actívalo y pega el Client ID y el Client Secret.
+3. En Supabase → **Authentication → URL Configuration**:
+   - *Site URL*: tu dominio de producción (ej. `https://tracker-moii.vercel.app`)
+   - *Redirect URLs*: `http://localhost:3000/auth/callback` y `https://TU-DOMINIO/auth/callback`
+
+### 3. Local
 
 ```bash
+cp .env.example .env.local   # completa URL y clave de Supabase
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 4. Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Importa el repositorio en Vercel y define las mismas variables de entorno
+(`NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). No requiere más configuración.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Cómo está organizado
 
-## Learn More
+| Ruta | Qué hace |
+| --- | --- |
+| `/` | Landing y login con Google |
+| `/dashboard` | Winrate, matchups, efecto de la moneda y del turno, rendimiento por mazo |
+| `/torneos`, `/torneos/nuevo`, `/torneos/[id]` | Historial, alta, detalle y edición de torneos |
+| `/ranking` | Tabla comparativa de jugadores y meta de la comunidad |
+| `/perfil` | Nombre visible, aparecer o no en el ranking, cerrar sesión |
 
-To learn more about Next.js, take a look at the following resources:
+- `src/proxy.ts` refresca la sesión y protege las rutas privadas.
+- `src/app/(app)/actions.ts` contiene las Server Actions (guardar/eliminar torneo, crear mazo, perfil).
+- `src/lib/stats.ts` calcula las estadísticas del dashboard.
+- `scripts/gen-pokemon.mjs` regenera `src/data/pokemon.json` (nombres de Pokémon con sprite en Limitless).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Modelo de datos y privacidad
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `tournaments` y `matches` son privados por RLS: cada usuario solo lee y escribe lo suyo.
+- El ranking y el meta se exponen únicamente como agregados mediante las funciones
+  `get_ranking` y `get_meta` (`security definer`), sin revelar torneos ni rivales.
+- Solo los torneos marcados como **torneo de Moii** (`tournaments.is_moii`) entran en el ranking y el meta;
+  el resto queda únicamente en el dashboard de quien lo registró.
+- `archetypes` es un catálogo de mazos compartido; cualquier usuario puede agregar mazos nuevos.
+- Las estadísticas cuentan solo partidas jugadas: los byes y empates intencionales (ID) quedan
+  en el récord del torneo pero no afectan winrates.
